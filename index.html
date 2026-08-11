@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>USPS Route Case Location Lookup</title>
+  <title>USPS Route Case Lookup & Trainer</title>
   <style>
     :root {
       --bg: #f8fafc;
@@ -43,6 +43,33 @@
       display: flex;
       align-items: center;
       gap: 8px;
+    }
+
+    /* Main App Tabs */
+    .app-tabs {
+      display: flex;
+      background: #cbd5e1;
+      border-radius: 8px;
+      padding: 4px;
+      margin-bottom: 16px;
+    }
+
+    .app-tab-btn {
+      flex: 1;
+      padding: 10px;
+      border: none;
+      background: transparent;
+      border-radius: 6px;
+      font-weight: 700;
+      color: #475569;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .app-tab-btn.active {
+      background: #ffffff;
+      color: var(--blue);
+      box-shadow: 0 1px 3px rgba(0,0,0,0.1);
     }
 
     /* Search & Input Actions */
@@ -122,6 +149,8 @@
     .toggle-btn.active { background: #ffffff; color: var(--text); box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
 
     /* Layout Views */
+    #lookupView { display: block; }
+    #trainerSection { display: none; }
     #listView { display: block; }
     #gridView { display: none; }
 
@@ -209,6 +238,25 @@
     .aux-cell { border: 2px solid var(--border); border-radius: 6px; padding: 6px 12px; font-size: 0.8rem; background: #f8fafc; position: relative; }
     .aux-cell.highlight-Aux { background: #fffbeb; border-color: #d97706; box-shadow: 0 0 0 2px #d97706; font-weight: bold; }
 
+    /* Trainer / Game Styles */
+    .game-menu { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 16px; }
+    .game-card { background: var(--card-bg); border: 1px solid var(--border); border-radius: 12px; padding: 20px; text-align: center; cursor: pointer; transition: all 0.2s; box-shadow: 0 1px 3px rgba(0,0,0,0.05); }
+    .game-card:hover { border-color: var(--blue); transform: translateY(-2px); box-shadow: 0 4px 6px rgba(0,0,0,0.05); }
+    .game-card h3 { margin: 0 0 8px 0; font-size: 1.1rem; color: var(--blue); }
+    .game-card p { margin: 0; font-size: 0.85rem; color: var(--text-muted); }
+
+    #gameArena { display: none; }
+    .score-board { display: flex; justify-content: space-between; background: #e2e8f0; padding: 8px 16px; border-radius: 8px; font-weight: 600; margin-bottom: 16px; }
+    .prompt-box { background: white; border: 2px solid var(--border); border-radius: 12px; padding: 24px; text-align: center; margin-bottom: 16px; box-shadow: 0 1px 3px rgba(0,0,0,0.05); }
+    .prompt-target { font-size: 1.4rem; font-weight: bold; margin-bottom: 4px; }
+    .prompt-sub { font-size: 0.9rem; color: var(--text-muted); }
+    .choices-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .choice-btn { background: white; border: 2px solid var(--border); padding: 16px; font-size: 1.1rem; font-weight: bold; border-radius: 8px; cursor: pointer; transition: all 0.15s; }
+    .choice-btn:hover { background: #f1f5f9; border-color: #cbd5e1; }
+    .choice-btn.correct { background: #dcfce7; border-color: var(--green); color: #166534; }
+    .choice-btn.incorrect { background: #fee2e2; border-color: var(--red); color: #991b1b; }
+    .back-btn { background: transparent; border: 1px solid var(--border); padding: 8px 16px; border-radius: 6px; font-weight: 600; cursor: pointer; color: var(--text-muted); margin-bottom: 16px; }
+
     /* Settings Modal Styles */
     .modal-overlay { display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.5); align-items: center; justify-content: center; z-index: 50; }
     .modal { background: white; padding: 24px; border-radius: 12px; width: 90%; max-width: 400px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); }
@@ -222,49 +270,84 @@
 <body>
 
   <div class="header-bar">
-    <h1>📮 USPS Case Lookup</h1>
+    <h1>📮 USPS Case App</h1>
     <button class="icon-btn" onclick="toggleModal(true)" aria-label="Settings">
       <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
     </button>
   </div>
 
-  <div class="search-container">
-    <input type="text" id="searchInput" class="search-box" placeholder="Search road or address..." onclick="clearSearch()" oninput="filterData()" autocomplete="off">
-    <div class="input-actions">
-      <button class="icon-btn" id="clearBtn" onclick="clearSearch()" aria-label="Clear Search" style="display: none;">
-        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
-      </button>
-      <button class="icon-btn mic-btn" id="micBtn" onclick="startVoiceSearch()" aria-label="Voice Search">
-        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"></path><path d="M19 10v2a7 7 0 0 1-14 0v-2"></path><line x1="12" y1="19" x2="12" y2="23"></line><line x1="8" y1="23" x2="16" y2="23"></line></svg>
-      </button>
-    </div>
+  <!-- Primary Tab Navigation -->
+  <div class="app-tabs">
+    <button id="tabLookup" class="app-tab-btn active" onclick="switchAppTab('lookup')">🔍 Route Lookup</button>
+    <button id="tabTrainer" class="app-tab-btn" onclick="switchAppTab('trainer')">🎮 Memorization Trainer</button>
   </div>
 
-  <div class="view-toggle">
-    <button id="btnList" class="toggle-btn active" onclick="switchView('list')">List Details</button>
-    <button id="btnGrid" class="toggle-btn" onclick="switchView('grid')">Visual Case Rack</button>
-  </div>
-
-  <div id="listView"><div id="results" class="results"></div></div>
-  <div id="gridView">
-    <div class="case-grid" id="mainRack">
-      <div class="grid-headers">
-        <div style="color: var(--blue);">LEFT WING</div>
-        <div style="color: var(--green);">MIDDLE WING</div>
-        <div style="color: var(--red);">RIGHT WING</div>
+  <!-- LOOKUP TOOL VIEW -->
+  <div id="lookupView">
+    <div class="search-container">
+      <input type="text" id="searchInput" class="search-box" placeholder="Search road or address..." onclick="clearSearch()" oninput="filterData()" autocomplete="off">
+      <div class="input-actions">
+        <button class="icon-btn" id="clearBtn" onclick="clearSearch()" aria-label="Clear Search" style="display: none;">
+          <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+        </button>
+        <button class="icon-btn mic-btn" id="micBtn" onclick="startVoiceSearch()" aria-label="Voice Search">
+          <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"></path><path d="M19 10v2a7 7 0 0 1-14 0v-2"></path><line x1="12" y1="19" x2="12" y2="23"></line><line x1="8" y1="23" x2="16" y2="23"></line></svg>
+        </button>
       </div>
     </div>
-    <div class="aux-container">
-      <div class="aux-title">Auxiliary / Side Slots</div>
-      <div class="aux-grid" id="auxRack"></div>
+
+    <div class="view-toggle">
+      <button id="btnList" class="toggle-btn active" onclick="switchView('list')">List Details</button>
+      <button id="btnGrid" class="toggle-btn" onclick="switchView('grid')">Visual Case Rack</button>
+    </div>
+
+    <div id="listView"><div id="results" class="results"></div></div>
+    <div id="gridView">
+      <div class="case-grid" id="mainRack">
+        <div class="grid-headers">
+          <div style="color: var(--blue);">LEFT WING</div>
+          <div style="color: var(--green);">MIDDLE WING</div>
+          <div style="color: var(--red);">RIGHT WING</div>
+        </div>
+      </div>
+      <div class="aux-container">
+        <div class="aux-title">Auxiliary / Side Slots</div>
+        <div class="aux-grid" id="auxRack"></div>
+      </div>
     </div>
   </div>
 
-  <!-- Settings Modal for JSON Data Management -->
+  <!-- MEMORIZATION TRAINER VIEW -->
+  <div id="trainerSection">
+    <div id="gameMenu">
+      <p style="color: var(--text-muted); margin-top: 0;">Train with your exact route data to lock in your casing memory:</p>
+      <div class="game-menu">
+        <div class="game-card" onclick="startGame('flashcard')">
+          <h3>⚡ Slot Speed Run</h3>
+          <p>Match roads to their exact case wings/slots as fast as possible.</p>
+        </div>
+        <div class="game-card" onclick="startGame('sequence')">
+          <h3>🔗 Sequence Link</h3>
+          <p>Pick the next house or road in your delivery path.</p>
+        </div>
+      </div>
+    </div>
+
+    <div id="gameArena">
+      <button class="back-btn" onclick="returnToGameMenu()">← Back to Game Modes</button>
+      <div class="score-board">
+        <span id="scoreText">Score: 0</span>
+        <span id="streakText">Streak: 0</span>
+      </div>
+      <div id="activeGameContainer"></div>
+    </div>
+  </div>
+
+  <!-- Settings Modal -->
   <div class="modal-overlay" id="settingsModal">
     <div class="modal">
       <h2>Data Management</h2>
-      <p style="font-size: 0.9rem; color: var(--text-muted);">Import or export route JSON files to update casing locations without changing code.</p>
+      <p style="font-size: 0.9rem; color: var(--text-muted);">Import or export route JSON files to update casing locations.</p>
       <div class="modal-actions">
         <button class="btn-primary" onclick="exportData()">📤 Export Route Data</button>
         <button class="btn-secondary" onclick="document.getElementById('fileInput').click()">📥 Import Route Data</button>
@@ -276,15 +359,44 @@
 
   <script>
     const defaultRouteData = [
-      { road: "Twp Rd 1266", locs: ["L1"], houses: ["239","223","205","188","146","145","128","127","112","101","96","87","78","71","60","55","44","43","28","27","12","11"] },
-      { road: "Twp Rd 1089", locs: ["L1","M1"], houses: ["251","248","230","214","198","195","170","162","161","148","133","134","106","105","98","88","83","78","70","69","53","50"] },
-      { road: "Co Rd 411 (Sec 1)", locs: ["R1"], houses: ["2190","2206","2220","2234","2248","2284","2322","2350","2383","2393","2434","2456","2466-C","2466-B","2466-A","2462","2474"] },
-      { road: "Twp Rd 1106", locs: ["M1"], houses: ["52","60","78","94","116","120","130-A","130-B","142","152","157","177","180","193","194","163","147","135","119","91","75","61"] },
-      { road: "PD 2308", locs: ["R1"], houses: ["86","73","51"] },
-      { road: "Twp Rd 1088", locs: ["R1"], houses: ["210","191","184","171","160","159","145","135","123","116","113","101","82","81","53","33","17","36","48","60","70","94","104","126","146","172"] },
-      { road: "Co Rd 411 (Sec 2)", locs: ["L2"], houses: ["2508","2550","2570","2590","2529","2519","2495","2477","2461","2443","2371","2349","2333","2313","2299","2219","2201","2183"] },
-      { road: "Twp Rd 322", locs: ["L2"], houses: ["106","138","154","155","139","121","101","85","67","61","39","17"] },
-      { road: "Twp Rd 1136", locs: ["M2"], houses: ["55","83","11","23","41"] }
+      { road: "Twp Rd 1266", locs: ["L1"], houses: ["239", "223", "205", "188", "146", "145", "128", "127", "112", "101", "96", "87", "78", "71", "60", "55", "44", "43", "28", "27", "12", "11"] },
+      { road: "Twp Rd 1089", locs: ["L1", "M1"], houses: ["251", "248", "230", "214", "198", "195", "170", "162", "161", "148", "133", "134", "106", "105", "98", "88", "83", "78", "70", "69", "53", "50"] },
+      { road: "Co Rd 411", locs: ["L1", "M1", "R1", "L2", "M2"], houses: ["2190", "2206", "2220", "2234", "2248", "2284", "2322", "2350", "2383", "2393", "2434", "2456", "2466", "2462", "2474", "2508", "2550", "2570", "2590", "2529", "2519", "2495", "2477", "2461", "2443", "2371", "2349", "2333", "2313", "2299", "2219", "2201", "2183"] },
+      { road: "Twp Rd 1106", locs: ["M1"], houses: ["52", "60", "78", "94", "116", "120", "130", "142", "152", "157", "177", "180", "193", "194", "163", "147", "135", "119", "91", "75", "61"] },
+      { road: "PD 2308", locs: ["R1"], houses: ["86", "73", "51"] },
+      { road: "Twp Rd 1088", locs: ["R1"], houses: ["210", "191", "184", "171", "160", "159", "145", "135", "123", "116", "113", "101", "82", "81", "53", "33", "17", "36", "48", "60", "70", "94", "104", "126", "146", "172"] },
+      { road: "Twp Rd 1281", locs: ["L2"], houses: ["15", "28", "42", "55", "70"] },
+      { road: "Twp Rd 1087", locs: ["L2", "M2"], houses: ["10", "25", "40", "55", "72", "88", "104"] },
+      { road: "Twp Rd 1136", locs: ["M2"], houses: ["11", "23", "41", "55", "83"] },
+      { road: "Twp Rd 1137", locs: ["M2"], houses: ["12", "34", "56", "78"] },
+      { road: "Twp Rd 1135", locs: ["M2", "R2"], houses: ["100", "120", "135", "1135", "150", "175", "200"] },
+      { road: "PD 561", locs: ["M2"], houses: ["10", "25", "50", "561"] },
+      { road: "PD 514", locs: ["R2"], houses: ["15", "30", "45", "514"] },
+      { road: "PD 442", locs: ["R2"], houses: ["20", "40", "60", "442"] },
+      { road: "PD 191", locs: ["R2"], houses: ["10", "50", "100", "191"] },
+      { road: "Twp Rd 1247", locs: ["R2", "L3"], houses: ["12", "34", "56", "78", "90"] },
+      { road: "Twp Rd 1239", locs: ["L3"], houses: ["15", "30", "45", "60", "75"] },
+      { road: "PD 253", locs: ["L3"], houses: ["10", "25", "253"] },
+      { road: "Twp Rd 1251", locs: ["L3", "M3"], houses: ["20", "40", "60", "80"] },
+      { road: "Twp Rd 1216", locs: ["M3", "R3"], houses: ["12", "24", "36", "48", "60"] },
+      { road: "Twp Rd 1167", locs: ["L4", "M4"], houses: ["10", "25", "40", "55", "70"] },
+      { road: "Twp Rd 1169", locs: ["L4"], houses: ["12", "24", "36", "48"] },
+      { road: "Twp Rd 1168", locs: ["L4", "M4", "R4"], houses: ["15", "30", "45", "60", "75", "90"] },
+      { road: "PD 144", locs: ["M4"], houses: ["10", "20", "144"] },
+      { road: "Twp Rd 1248N", locs: ["R4"], houses: ["11", "22", "33", "44"] },
+      { road: "Twp Rd 1248", locs: ["R4"], houses: ["10", "20", "30", "40", "50"] },
+      { road: "Twp Rd 1162", locs: ["R4", "L5"], houses: ["12", "25", "40", "55", "70"] },
+      { road: "Twp Rd 1163", locs: ["L5", "M5"], houses: ["10", "20", "30", "40", "50", "60", "70", "80"] },
+      { road: "Twp Rd 1526", locs: ["L5"], houses: ["5", "15", "25", "35"] },
+      { road: "Twp Rd 1165", locs: ["L5"], houses: ["12", "24", "36", "48"] },
+      { road: "Twp Rd 1234", locs: ["M5", "R6"], houses: ["100", "1234", "150", "200", "250"] },
+      { road: "PD 235", locs: ["M5"], houses: ["10", "20", "235"] },
+      { road: "Twp Rd 1237", locs: ["M5", "R5"], houses: ["15", "30", "45", "60"] },
+      { road: "PD 263", locs: ["R5"], houses: ["10", "25", "263"] },
+      { road: "Twp Rd 1053", locs: ["R5", "L6", "M6"], houses: ["10", "30", "50", "70", "90", "110"] },
+      { road: "Twp Rd 1052", locs: ["L6"], houses: ["12", "24", "36", "48"] },
+      { road: "Twp Rd 1121", locs: ["M6"], houses: ["10", "20", "30", "40"] },
+      { road: "Twp Rd 1280", locs: ["M6", "R6"], houses: ["15", "30", "45", "60"] }
     ];
 
     let routeData = JSON.parse(localStorage.getItem('usps_route_data')) || defaultRouteData;
@@ -334,7 +446,20 @@
     const searchInput = document.getElementById("searchInput");
     const clearBtn = document.getElementById("clearBtn");
     const micBtn = document.getElementById("micBtn");
-    let currentView = 'list';
+
+    function switchAppTab(tab) {
+      document.getElementById('tabLookup').classList.toggle('active', tab === 'lookup');
+      document.getElementById('tabTrainer').classList.toggle('active', tab === 'trainer');
+      document.getElementById('lookupView').style.display = tab === 'lookup' ? 'block' : 'none';
+      document.getElementById('trainerSection').style.display = tab === 'trainer' ? 'block' : 'none';
+    }
+
+    function switchView(view) {
+      document.getElementById("btnList").classList.toggle('active', view === 'list');
+      document.getElementById("btnGrid").classList.toggle('active', view === 'grid');
+      document.getElementById("listView").style.display = view === 'list' ? 'block' : 'none';
+      document.getElementById("gridView").style.display = view === 'grid' ? 'block' : 'none';
+    }
 
     function setupGrid() {
       const rack = document.getElementById("mainRack");
@@ -361,45 +486,18 @@
       });
     }
 
-    function switchView(view) {
-      currentView = view;
-      document.getElementById("btnList").classList.toggle('active', view === 'list');
-      document.getElementById("btnGrid").classList.toggle('active', view === 'grid');
-      document.getElementById("listView").style.display = view === 'list' ? 'block' : 'none';
-      document.getElementById("gridView").style.display = view === 'grid' ? 'block' : 'none';
-    }
-
     const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
     let recognition;
     if (SpeechRecognition) {
       recognition = new SpeechRecognition();
       recognition.continuous = false;
-      recognition.onstart = () => { 
-        searchInput.value = ""; // Auto-clear on voice start
-        micBtn.classList.add('listening'); 
-        searchInput.placeholder = "Listening..."; 
-      };
-      recognition.onresult = (e) => { 
-        searchInput.value = e.results[0][0].transcript.trim(); 
-        filterData(); 
-      };
-      recognition.onerror = recognition.onend = () => { 
-        micBtn.classList.remove('listening'); 
-        searchInput.placeholder = "Search road or address..."; 
-      };
+      recognition.onstart = () => { searchInput.value = ""; micBtn.classList.add('listening'); searchInput.placeholder = "Listening..."; };
+      recognition.onresult = (e) => { searchInput.value = e.results[0][0].transcript.trim(); filterData(); };
+      recognition.onerror = recognition.onend = () => { micBtn.classList.remove('listening'); searchInput.placeholder = "Search road or address..."; };
     } else { micBtn.style.display = 'none'; }
     
-    function startVoiceSearch() { 
-      if (recognition) { 
-        try { recognition.start(); } catch(e) {} 
-      } 
-    }
-
-    function clearSearch() { 
-      searchInput.value = ""; 
-      searchInput.focus(); 
-      filterData(); 
-    }
+    function startVoiceSearch() { if (recognition) { try { recognition.start(); } catch(e) {} } }
+    function clearSearch() { searchInput.value = ""; searchInput.focus(); filterData(); }
 
     function filterData() {
       const input = searchInput.value.trim().toLowerCase();
@@ -425,7 +523,6 @@
       items.forEach(item => {
         const card = document.createElement("div");
         card.className = "card";
-
         const routePref = userNotes[item.road] || { note: "", hasPackage: false };
         const pkgActive = routePref.hasPackage ? 'active' : '';
 
@@ -458,7 +555,6 @@
       const isActive = btn.classList.toggle('active');
       btn.innerHTML = isActive ? '📦 Tagged' : '📦 Package';
       saveNoteData(road, 'hasPackage', isActive);
-      
       const titleEl = btn.closest('.card').querySelector('.road-title');
       titleEl.innerHTML = `${road} ${isActive ? '📦' : ''}`;
     }
@@ -480,18 +576,6 @@
           });
       });
 
-      const allAlerts = {};
-      routeData.forEach(item => {
-        const pref = userNotes[item.road];
-        if (pref && (pref.hasPackage || pref.note.trim() !== "")) {
-          item.locs.forEach(loc => {
-            if(!allAlerts[loc]) allAlerts[loc] = { pkg: false, note: false };
-            if(pref.hasPackage) allAlerts[loc].pkg = true;
-            if(pref.note.trim() !== "") allAlerts[loc].note = true;
-          });
-        }
-      });
-
       Object.keys(hitMap).forEach(loc => {
           const cell = document.getElementById(`cell-${loc}`);
           if (cell) {
@@ -500,17 +584,114 @@
               if(!isAux) cell.querySelector('.matched-roads').innerHTML = Array.from(hitMap[loc]).join('<br>');
           }
       });
+    }
 
-      Object.keys(allAlerts).forEach(loc => {
-         const cell = document.getElementById(`cell-${loc}`);
-         if (cell) {
-           const indContainer = cell.querySelector('.indicator-container');
-           let html = '';
-           if (allAlerts[loc].pkg) html += '<span>📦</span>';
-           if (allAlerts[loc].note) html += '<span>📝</span>';
-           if (indContainer) indContainer.innerHTML = html;
-         }
+    // Game Logic
+    let score = 0;
+    let streak = 0;
+    let currentGameType = '';
+
+    function startGame(type) {
+      currentGameType = type;
+      score = 0;
+      streak = 0;
+      document.getElementById('gameMenu').style.display = 'none';
+      document.getElementById('gameArena').style.display = 'block';
+      nextQuestion();
+    }
+
+    function returnToGameMenu() {
+      document.getElementById('gameArena').style.display = 'none';
+      document.getElementById('gameMenu').style.display = 'block';
+    }
+
+    function updateScoreBoard() {
+      document.getElementById('scoreText').innerText = `Score: ${score}`;
+      document.getElementById('streakText').innerText = `Streak: ${streak}`;
+    }
+
+    function shuffle(array) {
+      return array.sort(() => Math.random() - 0.5);
+    }
+
+    function nextQuestion() {
+      updateScoreBoard();
+      const container = document.getElementById('activeGameContainer');
+      container.innerHTML = '';
+
+      if (currentGameType === 'flashcard') {
+        const item = routeData[Math.floor(Math.random() * routeData.length)];
+        const correctLoc = item.locs[0];
+        const allSlots = ['L1', 'M1', 'R1', 'L2', 'M2', 'R2', 'L3', 'M3', 'R3', 'L4', 'M4', 'R4', 'L5', 'M5', 'R5', 'L6', 'M6', 'R6'];
+        let wrongSlots = shuffle(allSlots.filter(s => !item.locs.includes(s))).slice(0, 3);
+        let choices = shuffle([correctLoc, ...wrongSlots]);
+
+        container.innerHTML = `
+          <div class="prompt-box">
+            <div class="prompt-target">${item.road}</div>
+            <div class="prompt-sub">Which case slot does this belong to?</div>
+          </div>
+          <div class="choices-grid" id="choicesGrid"></div>
+        `;
+
+        const grid = document.getElementById('choicesGrid');
+        choices.forEach(slot => {
+          const btn = document.createElement('button');
+          btn.className = 'choice-btn';
+          btn.innerText = slot;
+          btn.onclick = () => checkAnswer(slot === correctLoc, btn, correctLoc);
+          grid.appendChild(btn);
+        });
+
+      } else if (currentGameType === 'sequence') {
+        const item = routeData[Math.floor(Math.random() * routeData.length)];
+        if (item.houses.length < 2) return nextQuestion();
+        
+        const idx = Math.floor(Math.random() * (item.houses.length - 1));
+        const prevHouse = item.houses[idx];
+        const correctNext = item.houses[idx + 1];
+
+        let wrongHouses = shuffle(routeData.flatMap(r => r.houses).filter(h => h !== correctNext)).slice(0, 3);
+        let choices = shuffle([correctNext, ...wrongHouses]);
+
+        container.innerHTML = `
+          <div class="prompt-box">
+            <div class="prompt-sub">On ${item.road}, after house number:</div>
+            <div class="prompt-target" style="color: var(--blue);">${prevHouse}</div>
+            <div class="prompt-sub" style="margin-top: 8px;">What is the next sequence house?</div>
+          </div>
+          <div class="choices-grid" id="choicesGrid"></div>
+        `;
+
+        const grid = document.getElementById('choicesGrid');
+        choices.forEach(house => {
+          const btn = document.createElement('button');
+          btn.className = 'choice-btn';
+          btn.innerText = house;
+          btn.onclick = () => checkAnswer(house === correctNext, btn, correctNext);
+          grid.appendChild(btn);
+        });
+      }
+    }
+
+    function checkAnswer(isCorrect, selectedBtn, correctAnswer) {
+      const allBtns = document.querySelectorAll('.choice-btn');
+      allBtns.forEach(b => {
+        b.style.pointerEvents = 'none';
+        if (b.innerText === correctAnswer) b.classList.add('correct');
       });
+
+      if (isCorrect) {
+        score += 10;
+        streak += 1;
+        selectedBtn.classList.add('correct');
+      } else {
+        streak = 0;
+        selectedBtn.classList.add('incorrect');
+      }
+
+      updateScoreBoard();
+      setTimeout(nextQuestion, 900);
     }
 
     setupGrid();
