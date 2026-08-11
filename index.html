@@ -1,0 +1,520 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>USPS Route Case Location Lookup</title>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --card-bg: #ffffff;
+      --text: #0f172a;
+      --text-muted: #64748b;
+      --border: #e2e8f0;
+      --blue: #2563eb;
+      --green: #16a34a;
+      --red: #dc2626;
+      --highlight: #fef08a;
+      --highlight-text: #854d0e;
+      --pkg-color: #d97706;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      margin: 0;
+      padding: 16px;
+      max-width: 650px;
+      margin-left: auto;
+      margin-right: auto;
+    }
+
+    .header-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 16px;
+    }
+
+    h1 {
+      font-size: 1.25rem;
+      margin: 0;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    /* Search & Input Actions */
+    .search-container {
+      position: relative;
+      margin-bottom: 12px;
+      display: flex;
+      align-items: center;
+    }
+
+    .search-box {
+      width: 100%;
+      padding: 14px 80px 14px 14px;
+      font-size: 1.1rem;
+      border: 2px solid #cbd5e1;
+      border-radius: 10px;
+      box-sizing: border-box;
+      outline: none;
+      transition: border-color 0.15s, box-shadow 0.15s;
+    }
+
+    .search-box:focus {
+      border-color: var(--blue);
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+    }
+
+    .input-actions {
+      position: absolute;
+      right: 8px;
+      display: flex;
+      gap: 4px;
+    }
+
+    .icon-btn {
+      background: transparent;
+      border: none;
+      padding: 8px;
+      border-radius: 50%;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--text-muted);
+      transition: background 0.2s, color 0.2s;
+    }
+
+    .icon-btn:hover { background: #f1f5f9; color: var(--text); }
+    .mic-btn.listening { color: var(--red); background: #fee2e2; animation: pulse 1.5s infinite; }
+
+    @keyframes pulse {
+      0% { transform: scale(1); }
+      50% { transform: scale(1.1); }
+      100% { transform: scale(1); }
+    }
+
+    /* View Toggle */
+    .view-toggle {
+      display: flex;
+      background: #e2e8f0;
+      border-radius: 8px;
+      padding: 4px;
+      margin-bottom: 16px;
+    }
+
+    .toggle-btn {
+      flex: 1;
+      padding: 8px;
+      border: none;
+      background: transparent;
+      border-radius: 6px;
+      font-weight: 600;
+      color: var(--text-muted);
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .toggle-btn.active { background: #ffffff; color: var(--text); box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
+
+    /* Layout Views */
+    #listView { display: block; }
+    #gridView { display: none; }
+
+    /* List View Styles */
+    .results { display: flex; flex-direction: column; gap: 12px; }
+    .card { background: var(--card-bg); border: 1px solid var(--border); border-radius: 10px; padding: 14px 16px; box-shadow: 0 1px 3px rgba(0,0,0,0.05); }
+    .card-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; flex-direction: row-reverse; }
+    .road-title { font-size: 1.15rem; font-weight: 700; display: flex; align-items: center; gap: 8px;}
+    .badges { display: flex; gap: 6px; }
+    .badge { padding: 4px 10px; border-radius: 6px; font-weight: 700; color: white; font-size: 0.9rem; }
+    .badge-L { background-color: var(--blue); }
+    .badge-M { background-color: var(--green); }
+    .badge-R { background-color: var(--red); }
+    
+    .houses-container { margin-top: 8px; padding-top: 8px; border-top: 1px dashed var(--border); font-size: 0.9rem; color: var(--text-muted); line-height: 1.6; }
+    .house-tag { display: inline-block; padding: 2px 6px; margin: 2px 1px; border-radius: 4px; background: #f1f5f9; color: #334155; font-weight: 500; }
+    .house-tag.matched { background: var(--highlight); color: var(--highlight-text); font-weight: 700; border: 1px solid #fde047; transform: scale(1.05); }
+    .no-results { text-align: center; padding: 24px; color: var(--text-muted); font-weight: 500; }
+
+    /* Notes & Packages UI */
+    .action-bar { display: flex; gap: 8px; margin-top: 12px; }
+    .pkg-btn {
+      padding: 6px 12px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      background: #f8fafc;
+      color: var(--text-muted);
+      font-weight: 600;
+      font-size: 0.85rem;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      transition: all 0.2s;
+    }
+    .pkg-btn.active {
+      background: #fef3c7;
+      border-color: #f59e0b;
+      color: var(--pkg-color);
+    }
+    .note-input {
+      flex: 1;
+      padding: 6px 10px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      font-size: 0.85rem;
+      outline: none;
+      background: #f8fafc;
+    }
+    .note-input:focus { border-color: var(--blue); background: #ffffff; }
+    
+    /* Grid View Styles */
+    .case-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; margin-bottom: 16px; }
+    .grid-headers { display: contents; font-weight: bold; text-align: center; font-size: 0.9rem; }
+    .grid-headers div { padding-bottom: 8px; }
+
+    .case-cell {
+      background: #f8fafc; border: 2px solid var(--border); border-radius: 6px;
+      min-height: 70px; padding: 8px; text-align: center; transition: all 0.2s ease;
+      display: flex; flex-direction: column; align-items: center; justify-content: flex-start;
+      position: relative;
+    }
+    .case-cell .slot-id { font-size: 0.8rem; font-weight: bold; color: #94a3b8; margin-bottom: 4px; }
+    .case-cell .matched-roads { font-size: 0.75rem; color: #0f172a; font-weight: 600; line-height: 1.2; }
+
+    .indicator-container {
+      position: absolute;
+      top: 4px;
+      right: 4px;
+      display: flex;
+      gap: 2px;
+      font-size: 0.75rem;
+    }
+
+    .case-cell.highlight-L { background: #eff6ff; border-color: var(--blue); box-shadow: 0 0 0 2px var(--blue); }
+    .case-cell.highlight-L .slot-id { color: var(--blue); }
+    .case-cell.highlight-M { background: #f0fdf4; border-color: var(--green); box-shadow: 0 0 0 2px var(--green); }
+    .case-cell.highlight-M .slot-id { color: var(--green); }
+    .case-cell.highlight-R { background: #fef2f2; border-color: var(--red); box-shadow: 0 0 0 2px var(--red); }
+    .case-cell.highlight-R .slot-id { color: var(--red); }
+
+    .aux-container { margin-top: 16px; border-top: 2px dashed var(--border); padding-top: 12px; }
+    .aux-title { font-size: 0.9rem; font-weight: bold; color: var(--text-muted); margin-bottom: 8px; text-align: center; }
+    .aux-grid { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+    .aux-cell { border: 2px solid var(--border); border-radius: 6px; padding: 6px 12px; font-size: 0.8rem; background: #f8fafc; position: relative; }
+    .aux-cell.highlight-Aux { background: #fffbeb; border-color: #d97706; box-shadow: 0 0 0 2px #d97706; font-weight: bold; }
+
+    /* Settings Modal Styles */
+    .modal-overlay { display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.5); align-items: center; justify-content: center; z-index: 50; }
+    .modal { background: white; padding: 24px; border-radius: 12px; width: 90%; max-width: 400px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); }
+    .modal h2 { margin-top: 0; font-size: 1.2rem; }
+    .modal-actions { display: flex; flex-direction: column; gap: 12px; margin-top: 20px; }
+    .btn-primary { background: var(--blue); color: white; border: none; padding: 12px; border-radius: 8px; font-weight: 600; cursor: pointer; }
+    .btn-secondary { background: #e2e8f0; color: var(--text); border: none; padding: 12px; border-radius: 8px; font-weight: 600; cursor: pointer; }
+    #fileInput { display: none; }
+  </style>
+</head>
+<body>
+
+  <div class="header-bar">
+    <h1>📮 USPS Case Lookup</h1>
+    <button class="icon-btn" onclick="toggleModal(true)" aria-label="Settings">
+      <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
+    </button>
+  </div>
+
+  <div class="search-container">
+    <input type="text" id="searchInput" class="search-box" placeholder="Search road or address..." onclick="clearSearch()" oninput="filterData()" autocomplete="off">
+    <div class="input-actions">
+      <button class="icon-btn" id="clearBtn" onclick="clearSearch()" aria-label="Clear Search" style="display: none;">
+        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+      </button>
+      <button class="icon-btn mic-btn" id="micBtn" onclick="startVoiceSearch()" aria-label="Voice Search">
+        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"></path><path d="M19 10v2a7 7 0 0 1-14 0v-2"></path><line x1="12" y1="19" x2="12" y2="23"></line><line x1="8" y1="23" x2="16" y2="23"></line></svg>
+      </button>
+    </div>
+  </div>
+
+  <div class="view-toggle">
+    <button id="btnList" class="toggle-btn active" onclick="switchView('list')">List Details</button>
+    <button id="btnGrid" class="toggle-btn" onclick="switchView('grid')">Visual Case Rack</button>
+  </div>
+
+  <div id="listView"><div id="results" class="results"></div></div>
+  <div id="gridView">
+    <div class="case-grid" id="mainRack">
+      <div class="grid-headers">
+        <div style="color: var(--blue);">LEFT WING</div>
+        <div style="color: var(--green);">MIDDLE WING</div>
+        <div style="color: var(--red);">RIGHT WING</div>
+      </div>
+    </div>
+    <div class="aux-container">
+      <div class="aux-title">Auxiliary / Side Slots</div>
+      <div class="aux-grid" id="auxRack"></div>
+    </div>
+  </div>
+
+  <!-- Settings Modal for JSON Data Management -->
+  <div class="modal-overlay" id="settingsModal">
+    <div class="modal">
+      <h2>Data Management</h2>
+      <p style="font-size: 0.9rem; color: var(--text-muted);">Import or export route JSON files to update casing locations without changing code.</p>
+      <div class="modal-actions">
+        <button class="btn-primary" onclick="exportData()">📤 Export Route Data</button>
+        <button class="btn-secondary" onclick="document.getElementById('fileInput').click()">📥 Import Route Data</button>
+        <input type="file" id="fileInput" accept=".json" onchange="importData(event)">
+        <button class="btn-secondary" onclick="toggleModal(false)" style="background: transparent; border: 1px solid var(--border);">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const defaultRouteData = [
+      { road: "Twp Rd 1266", locs: ["L1"], houses: ["239","223","205","188","146","145","128","127","112","101","96","87","78","71","60","55","44","43","28","27","12","11"] },
+      { road: "Twp Rd 1089", locs: ["L1","M1"], houses: ["251","248","230","214","198","195","170","162","161","148","133","134","106","105","98","88","83","78","70","69","53","50"] },
+      { road: "Co Rd 411 (Sec 1)", locs: ["R1"], houses: ["2190","2206","2220","2234","2248","2284","2322","2350","2383","2393","2434","2456","2466-C","2466-B","2466-A","2462","2474"] },
+      { road: "Twp Rd 1106", locs: ["M1"], houses: ["52","60","78","94","116","120","130-A","130-B","142","152","157","177","180","193","194","163","147","135","119","91","75","61"] },
+      { road: "PD 2308", locs: ["R1"], houses: ["86","73","51"] },
+      { road: "Twp Rd 1088", locs: ["R1"], houses: ["210","191","184","171","160","159","145","135","123","116","113","101","82","81","53","33","17","36","48","60","70","94","104","126","146","172"] },
+      { road: "Co Rd 411 (Sec 2)", locs: ["L2"], houses: ["2508","2550","2570","2590","2529","2519","2495","2477","2461","2443","2371","2349","2333","2313","2299","2219","2201","2183"] },
+      { road: "Twp Rd 322", locs: ["L2"], houses: ["106","138","154","155","139","121","101","85","67","61","39","17"] },
+      { road: "Twp Rd 1136", locs: ["M2"], houses: ["55","83","11","23","41"] }
+    ];
+
+    let routeData = JSON.parse(localStorage.getItem('usps_route_data')) || defaultRouteData;
+    let userNotes = JSON.parse(localStorage.getItem('usps_route_notes')) || {};
+    let lastFilteredItems = [];
+
+    function toggleModal(show) {
+      document.getElementById('settingsModal').style.display = show ? 'flex' : 'none';
+    }
+
+    function exportData() {
+      const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(routeData, null, 2));
+      const downloadAnchorNode = document.createElement('a');
+      downloadAnchorNode.setAttribute("href", dataStr);
+      downloadAnchorNode.setAttribute("download", "route_data.json");
+      document.body.appendChild(downloadAnchorNode);
+      downloadAnchorNode.click();
+      downloadAnchorNode.remove();
+    }
+
+    function importData(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        try {
+          const imported = JSON.parse(e.target.result);
+          if (Array.isArray(imported) && imported[0].road) {
+            routeData = imported;
+            localStorage.setItem('usps_route_data', JSON.stringify(routeData));
+            alert("Route data successfully updated!");
+            toggleModal(false);
+            filterData();
+          } else { alert("Invalid JSON format."); }
+        } catch (err) { alert("Error reading file."); }
+      };
+      reader.readAsText(file);
+    }
+
+    function saveNoteData(road, key, value) {
+      if (!userNotes[road]) userNotes[road] = { note: "", hasPackage: false };
+      userNotes[road][key] = value;
+      localStorage.setItem('usps_route_notes', JSON.stringify(userNotes));
+      renderGrid(lastFilteredItems); 
+    }
+
+    const searchInput = document.getElementById("searchInput");
+    const clearBtn = document.getElementById("clearBtn");
+    const micBtn = document.getElementById("micBtn");
+    let currentView = 'list';
+
+    function setupGrid() {
+      const rack = document.getElementById("mainRack");
+      const auxRack = document.getElementById("auxRack");
+      const auxSlots = new Set(['G5', 'H5', 'I5', 'J5', 'K5']);
+
+      for (let row = 1; row <= 6; row++) {
+        ['L', 'M', 'R'].forEach(wing => {
+          const id = `${wing}${row}`;
+          const cell = document.createElement('div');
+          cell.className = 'case-cell';
+          cell.id = `cell-${id}`;
+          cell.innerHTML = `<div class="indicator-container"></div><div class="slot-id">${id}</div><div class="matched-roads"></div>`;
+          rack.appendChild(cell);
+        });
+      }
+
+      auxSlots.forEach(id => {
+          const cell = document.createElement('div');
+          cell.className = 'aux-cell';
+          cell.id = `cell-${id}`;
+          cell.innerHTML = `<div class="indicator-container"></div>${id}`;
+          auxRack.appendChild(cell);
+      });
+    }
+
+    function switchView(view) {
+      currentView = view;
+      document.getElementById("btnList").classList.toggle('active', view === 'list');
+      document.getElementById("btnGrid").classList.toggle('active', view === 'grid');
+      document.getElementById("listView").style.display = view === 'list' ? 'block' : 'none';
+      document.getElementById("gridView").style.display = view === 'grid' ? 'block' : 'none';
+    }
+
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    let recognition;
+    if (SpeechRecognition) {
+      recognition = new SpeechRecognition();
+      recognition.continuous = false;
+      recognition.onstart = () => { 
+        searchInput.value = ""; // Auto-clear on voice start
+        micBtn.classList.add('listening'); 
+        searchInput.placeholder = "Listening..."; 
+      };
+      recognition.onresult = (e) => { 
+        searchInput.value = e.results[0][0].transcript.trim(); 
+        filterData(); 
+      };
+      recognition.onerror = recognition.onend = () => { 
+        micBtn.classList.remove('listening'); 
+        searchInput.placeholder = "Search road or address..."; 
+      };
+    } else { micBtn.style.display = 'none'; }
+    
+    function startVoiceSearch() { 
+      if (recognition) { 
+        try { recognition.start(); } catch(e) {} 
+      } 
+    }
+
+    function clearSearch() { 
+      searchInput.value = ""; 
+      searchInput.focus(); 
+      filterData(); 
+    }
+
+    function filterData() {
+      const input = searchInput.value.trim().toLowerCase();
+      clearBtn.style.display = input.length > 0 ? 'flex' : 'none';
+      const terms = input.split(/\s+/).filter(t => t.length > 0);
+
+      const filtered = routeData.filter(item => {
+        if (terms.length === 0) return false;
+        return terms.every(term => item.road.toLowerCase().includes(term) || item.houses.some(h => h.toLowerCase() === term || h.toLowerCase().includes(term)));
+      });
+
+      lastFilteredItems = filtered;
+      renderList(filtered, terms, input.length === 0);
+      renderGrid(filtered);
+    }
+
+    function renderList(items, terms, isEmpty) {
+      const container = document.getElementById("results");
+      container.innerHTML = "";
+      if (isEmpty) return container.innerHTML = `<div class="no-results">Type or speak an address to find its slot.</div>`;
+      if (items.length === 0) return container.innerHTML = `<div class="no-results">No matching roads or addresses found.</div>`;
+
+      items.forEach(item => {
+        const card = document.createElement("div");
+        card.className = "card";
+
+        const routePref = userNotes[item.road] || { note: "", hasPackage: false };
+        const pkgActive = routePref.hasPackage ? 'active' : '';
+
+        let badgesHtml = item.locs.map(l => `<span class="badge badge-${l.charAt(0)}">${l}</span>`).join(" ");
+        let houseTags = item.houses.map(h => {
+            const isMatched = terms.some(t => h.toLowerCase() === t || h.toLowerCase().includes(t));
+            return `<span class="house-tag ${isMatched ? 'matched' : ''}">${h}</span>`;
+        }).join(" → ");
+
+        card.innerHTML = `
+          <div class="card-header">
+            <span class="road-title">${item.road} ${routePref.hasPackage ? '📦' : ''}</span>
+            <div class="badges">${badgesHtml}</div>
+          </div>
+          <div class="houses-container"><strong>Sequence:</strong> ${houseTags}</div>
+          <div class="action-bar">
+            <button class="pkg-btn ${pkgActive}" onclick="togglePackage(this, '${item.road}')">
+              📦 ${routePref.hasPackage ? 'Tagged' : 'Package'}
+            </button>
+            <input type="text" class="note-input" placeholder="Add note (e.g., Hold 8/15)" 
+              value="${routePref.note}" 
+              oninput="saveNoteData('${item.road}', 'note', this.value)">
+          </div>
+        `;
+        container.appendChild(card);
+      });
+    }
+
+    window.togglePackage = function(btn, road) {
+      const isActive = btn.classList.toggle('active');
+      btn.innerHTML = isActive ? '📦 Tagged' : '📦 Package';
+      saveNoteData(road, 'hasPackage', isActive);
+      
+      const titleEl = btn.closest('.card').querySelector('.road-title');
+      titleEl.innerHTML = `${road} ${isActive ? '📦' : ''}`;
+    }
+    window.saveNoteData = saveNoteData;
+
+    function renderGrid(items) {
+      document.querySelectorAll('.case-cell, .aux-cell').forEach(cell => {
+        cell.className = cell.className.replace(/highlight-[LMRAux]+/g, '').trim();
+        const indContainer = cell.querySelector('.indicator-container');
+        if (indContainer) indContainer.innerHTML = '';
+        if(cell.classList.contains('case-cell')) cell.querySelector('.matched-roads').innerHTML = '';
+      });
+
+      const hitMap = {};
+      items.forEach(item => {
+          item.locs.forEach(loc => {
+              if(!hitMap[loc]) hitMap[loc] = new Set();
+              hitMap[loc].add(item.road);
+          });
+      });
+
+      const allAlerts = {};
+      routeData.forEach(item => {
+        const pref = userNotes[item.road];
+        if (pref && (pref.hasPackage || pref.note.trim() !== "")) {
+          item.locs.forEach(loc => {
+            if(!allAlerts[loc]) allAlerts[loc] = { pkg: false, note: false };
+            if(pref.hasPackage) allAlerts[loc].pkg = true;
+            if(pref.note.trim() !== "") allAlerts[loc].note = true;
+          });
+        }
+      });
+
+      Object.keys(hitMap).forEach(loc => {
+          const cell = document.getElementById(`cell-${loc}`);
+          if (cell) {
+              const isAux = loc.match(/[GHIJK]/);
+              cell.classList.add(`highlight-${isAux ? 'Aux' : loc.charAt(0)}`);
+              if(!isAux) cell.querySelector('.matched-roads').innerHTML = Array.from(hitMap[loc]).join('<br>');
+          }
+      });
+
+      Object.keys(allAlerts).forEach(loc => {
+         const cell = document.getElementById(`cell-${loc}`);
+         if (cell) {
+           const indContainer = cell.querySelector('.indicator-container');
+           let html = '';
+           if (allAlerts[loc].pkg) html += '<span>📦</span>';
+           if (allAlerts[loc].note) html += '<span>📝</span>';
+           if (indContainer) indContainer.innerHTML = html;
+         }
+      });
+    }
+
+    setupGrid();
+    filterData();
+  </script>
+</body>
+</html>
